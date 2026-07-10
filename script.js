@@ -97,41 +97,6 @@
     });
   });
 
-  var animateCounters = function () {
-    var counters = document.querySelectorAll('.hero__stat-number');
-    counters.forEach(function (counter) {
-      var target = parseInt(counter.dataset.count);
-      var currentVal = 0;
-      var increment = Math.ceil(target / 60);
-      var timer = setInterval(function () {
-        currentVal += increment;
-        if (currentVal >= target) {
-          currentVal = target;
-          clearInterval(timer);
-        }
-        counter.textContent = target >= 1000
-          ? (currentVal / 1000).toFixed(0) + '+'
-          : currentVal + (counter.dataset.count === '97' ? '%' : '+');
-      }, 30);
-    });
-  };
-
-  var heroSection = document.querySelector('.hero');
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        animateCounters();
-        observer.disconnect();
-      }
-    });
-  }, { threshold: 0.5 });
-
-  if (heroSection) {
-    var counters = document.querySelectorAll('.hero__stat-number');
-    counters.forEach(function (c) { c.textContent = '0'; });
-    observer.observe(heroSection);
-  }
-
   var lightbox = document.createElement('div');
   lightbox.className = 'lightbox';
   lightbox.setAttribute('role', 'dialog');
@@ -200,4 +165,31 @@
     if (e.key === 'ArrowLeft') prevImage();
     if (e.key === 'ArrowRight') nextImage();
   });
+
+  var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var heroEl = document.querySelector('.hero');
+
+  if (prefersReducedMotion) {
+    if (heroEl) heroEl.classList.add('hero--loaded');
+    document.querySelectorAll('.reveal').forEach(function (el) {
+      el.classList.add('is-visible');
+    });
+  } else {
+    requestAnimationFrame(function () {
+      if (heroEl) heroEl.classList.add('hero--loaded');
+    });
+
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(function (el) {
+      revealObserver.observe(el);
+    });
+  }
 })();
